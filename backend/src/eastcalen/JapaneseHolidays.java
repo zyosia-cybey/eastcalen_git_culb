@@ -31,7 +31,7 @@ public final class JapaneseHolidays {
         if (year == 2020) {
             put(h, year, 7, 23, "海の日");
             put(h, year, 7, 24, "スポーツの日");
-            put(h, year, 8, 10, "山の日");
+            put(h, year, 8, 10, "山の日です");
         } else if (year == 2021) {
             put(h, year, 7, 22, "海の日");
             put(h, year, 7, 23, "スポーツの日");
