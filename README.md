@@ -45,9 +45,19 @@
 ## フォルダ構成
 
 ```
-backend/src/eastcalen/  Java ソース（App, JapaneseHolidays, ScheduleStore, Landmarks, WeatherService）
+backend/src/eastcalen/  Java ソース
+  App               起動・設定・自動終了
+  ApiHandler        /api/ 以下のエンドポイント
+  StaticFiles       React のビルド結果の配信
+  Http, Json        HTTP・JSON の小さなヘルパー
+  ScheduleStore     予定の保存（data/schedules.tsv）
+  CsvExport         予定の CSV 変換
+  JapaneseHolidays  日本の祝日計算
+  Landmarks         名所12件のデータ
+  PhotoCache        写真の取得・再圧縮・キャッシュ（単体実行で data/photos を一括再圧縮）
+  WeatherService    天気の取得
 backend/web/            React のビルド結果（Java サーバーが配信）
-frontend/               React ソース
+frontend/src/           React ソース（api.js: サーバー通信、utils.js: 日付・文字数の共通関数、components/: 画面部品）
 data/                   予定データ・写真キャッシュ（再圧縮済み）・ログ（Edge のプロファイルは一時フォルダに作り終了時に削除）
 ```
 

@@ -1,16 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, ymKey } from './api.js';
-import Clocks from './components/Clocks.jsx';
+import { api } from './api.js';
+import { fromMonthIndex, monthIndex, parseYm, ymLabel } from './utils.js';
+import TopBar from './components/TopBar.jsx';
 import Calendar from './components/Calendar.jsx';
 import Landmarks from './components/Landmarks.jsx';
 import Weather from './components/Weather.jsx';
 
-function parseYm(s) {
-  const [y, m] = s.split('-').map(Number);
-  return { y, m };
+/** 今月が表示期間内なら今月、そうでなければ期間の最初の月 */
+function initialMonth(config) {
+  const first = parseYm(config.firstMonth);
+  const last = parseYm(config.lastMonth);
+  const now = new Date();
+  const today = { y: now.getFullYear(), m: now.getMonth() + 1 };
+  const t = monthIndex(today);
+  return t >= monthIndex(first) && t <= monthIndex(last) ? today : first;
 }
-const toIndex = ({ y, m }) => y * 12 + (m - 1);
-const fromIndex = (i) => ({ y: Math.floor(i / 12), m: (i % 12) + 1 });
+
+function Message({ children }) {
+  return <div className="closed">{children}</div>;
+}
 
 export default function App() {
   const [config, setConfig] = useState(null);
@@ -23,13 +31,7 @@ export default function App() {
     api.config()
       .then((c) => {
         setConfig(c);
-        const first = parseYm(c.firstMonth);
-        const last = parseYm(c.lastMonth);
-        const now = new Date();
-        const today = { y: now.getFullYear(), m: now.getMonth() + 1 };
-        // 今月が表示期間内なら今月、そうでなければ期間の最初の月を表示
-        const inRange = toIndex(today) >= toIndex(first) && toIndex(today) <= toIndex(last);
-        setCurrent(inRange ? today : first);
+        setCurrent(initialMonth(c));
       })
       .catch((e) => setError(`サーバーに接続できません: ${e.message}`));
     api.landmarks().then(setLandmarks).catch(() => {});
@@ -47,46 +49,29 @@ export default function App() {
     setTimeout(() => window.close(), 1000);
   }, []);
 
+  const onAutoClose = useCallback(() => finish(false), [finish]);
   const onExit = () => {
     if (window.confirm('アプリを終了しますか？')) finish(true);
   };
 
   if (closed) {
     return (
-      <div className="closed">
+      <Message>
         <h1>終了しました</h1>
         <p>このウィンドウは閉じてかまいません。</p>
-      </div>
+      </Message>
     );
   }
-  if (error) return <div className="closed"><p className="err">{error}</p></div>;
+  if (error) return <Message><p className="err">{error}</p></Message>;
   if (!config || !current) return <div className="loading">読み込み中…</div>;
 
-  const firstIdx = toIndex(parseYm(config.firstMonth));
-  const lastIdx = toIndex(parseYm(config.lastMonth));
-  const curIdx = toIndex(current);
-  const monthKey = ymKey(current.y, current.m);
-  const landmark = landmarks.find((l) => l.month === current.m);
+  const curIdx = monthIndex(current);
+  const firstIdx = monthIndex(parseYm(config.firstMonth));
+  const lastIdx = monthIndex(parseYm(config.lastMonth));
 
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <span className="flag" aria-hidden="true"><i /><i /><i /></span>
-          <div>
-            <h1>旧東ドイツ 観光名所カレンダー</h1>
-            <p className="sub">Sehenswürdigkeiten der ehemaligen DDR</p>
-          </div>
-        </div>
-        <Clocks closeAt={config.closeAt} onAutoClose={() => finish(false)} />
-        <div className="actions">
-          <a className="btn" href={`/api/schedules.csv?month=${monthKey}`} download>
-            CSV出力（{current.m}月）
-          </a>
-          <a className="btn" href="/api/schedules.csv" download>CSV出力（全件）</a>
-          <button className="btn danger" onClick={onExit}>終了</button>
-        </div>
-      </header>
+      <TopBar closeAt={config.closeAt} current={current} onAutoClose={onAutoClose} onExit={onExit} />
 
       <main className="layout">
         <section className="left">
@@ -96,13 +81,17 @@ export default function App() {
             maxLength={config.maxLength}
             canPrev={curIdx > firstIdx}
             canNext={curIdx < lastIdx}
-            onPrev={() => setCurrent(fromIndex(curIdx - 1))}
-            onNext={() => setCurrent(fromIndex(curIdx + 1))}
-            periodLabel={`表示期間：${config.firstMonth.replace('-', '年')}月〜${config.lastMonth.replace('-', '年')}月`}
+            onPrev={() => setCurrent(fromMonthIndex(curIdx - 1))}
+            onNext={() => setCurrent(fromMonthIndex(curIdx + 1))}
+            periodLabel={`表示期間：${ymLabel(config.firstMonth)}〜${ymLabel(config.lastMonth)}`}
           />
         </section>
         <aside className="right">
-          <Landmarks landmarks={landmarks} featured={landmark} month={current.m} />
+          <Landmarks
+            landmarks={landmarks}
+            featured={landmarks.find((l) => l.month === current.m)}
+            month={current.m}
+          />
           <Weather />
         </aside>
       </main>

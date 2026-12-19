@@ -1,24 +1,66 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 
-// WMO天気コード → 日本語
+const REFRESH_MS = 10 * 60 * 1000;
+const DAY_LABEL = ['今日', '明日', '明後日'];
+
+// WMO天気コード → [アイコン, 日本語]。[最小コード, 最大コード, アイコン, 表記] の順に判定する
+const WEATHER_CODES = [
+  [0, 0, '☀️', '快晴'],
+  [1, 1, '🌤️', '晴れ'],
+  [2, 2, '⛅', '晴れ時々曇り'],
+  [3, 3, '☁️', '曇り'],
+  [45, 48, '🌫️', '霧'],
+  [51, 57, '🌦️', '霧雨'],
+  [61, 67, '🌧️', '雨'],
+  [71, 77, '🌨️', '雪'],
+  [80, 82, '🌦️', 'にわか雨'],
+  [85, 86, '🌨️', 'にわか雪'],
+  [95, Infinity, '⛈️', '雷雨'],
+];
+
 function describe(code) {
-  if (code === 0) return ['☀️', '快晴'];
-  if (code === 1) return ['🌤️', '晴れ'];
-  if (code === 2) return ['⛅', '晴れ時々曇り'];
-  if (code === 3) return ['☁️', '曇り'];
-  if (code === 45 || code === 48) return ['🌫️', '霧'];
-  if (code >= 51 && code <= 57) return ['🌦️', '霧雨'];
-  if (code >= 61 && code <= 67) return ['🌧️', '雨'];
-  if (code >= 71 && code <= 77) return ['🌨️', '雪'];
-  if (code >= 80 && code <= 82) return ['🌦️', 'にわか雨'];
-  if (code === 85 || code === 86) return ['🌨️', 'にわか雪'];
-  if (code >= 95) return ['⛈️', '雷雨'];
-  return ['❔', '不明'];
+  const hit = WEATHER_CODES.find(([min, max]) => code >= min && code <= max);
+  return hit ? [hit[2], hit[3]] : ['❔', '不明'];
 }
 
-const DAY_LABEL = ['今日', '明日', '明後日'];
 const round = (v) => Math.round(v);
+
+function CityWeather({ name, data: w }) {
+  const { current, daily } = w;
+  const [icon, label] = describe(current.weather_code);
+  return (
+    <div className="city">
+      <h3>{name}</h3>
+      <div className="now">
+        <span className="icon">{icon}</span>
+        <div>
+          <div className="temp">{round(current.temperature_2m)}℃</div>
+          <div className="label">{label}</div>
+        </div>
+      </div>
+      <div className="meta">
+        体感 {round(current.apparent_temperature)}℃ ／ 湿度 {current.relative_humidity_2m}% ／ 風 {round(current.wind_speed_10m)}km/h
+      </div>
+      <ul className="days">
+        {daily.time.map((t, i) => {
+          const [ic, lb] = describe(daily.weather_code[i]);
+          return (
+            <li key={t}>
+              <span>{DAY_LABEL[i]}</span>
+              <span title={lb}>{ic}</span>
+              <span>
+                <b className="hi">{round(daily.temperature_2m_max[i])}°</b>/
+                <b className="lo">{round(daily.temperature_2m_min[i])}°</b>
+              </span>
+              <span className="pop">☂{daily.precipitation_probability_max[i]}%</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 export default function Weather() {
   const [data, setData] = useState(null);
@@ -29,7 +71,7 @@ export default function Weather() {
       .then((d) => { setData(d); setError(''); })
       .catch((e) => setError(e.message));
     load();
-    const t = setInterval(load, 10 * 60 * 1000);
+    const t = setInterval(load, REFRESH_MS);
     return () => clearInterval(t);
   }, []);
 
@@ -40,40 +82,7 @@ export default function Weather() {
       {!data && !error && <p>読み込み中…</p>}
       {data && (
         <div className="cities">
-          {data.cities.map(({ id, name, data: w }) => {
-            const [icon, label] = describe(w.current.weather_code);
-            return (
-              <div key={id} className="city">
-                <h3>{name}</h3>
-                <div className="now">
-                  <span className="icon">{icon}</span>
-                  <div>
-                    <div className="temp">{round(w.current.temperature_2m)}℃</div>
-                    <div className="label">{label}</div>
-                  </div>
-                </div>
-                <div className="meta">
-                  体感 {round(w.current.apparent_temperature)}℃ ／ 湿度 {w.current.relative_humidity_2m}% ／ 風 {round(w.current.wind_speed_10m)}km/h
-                </div>
-                <ul className="days">
-                  {w.daily.time.map((t, i) => {
-                    const [ic, lb] = describe(w.daily.weather_code[i]);
-                    return (
-                      <li key={t}>
-                        <span>{DAY_LABEL[i]}</span>
-                        <span title={lb}>{ic}</span>
-                        <span>
-                          <b className="hi">{round(w.daily.temperature_2m_max[i])}°</b>/
-                          <b className="lo">{round(w.daily.temperature_2m_min[i])}°</b>
-                        </span>
-                        <span className="pop">☂{w.daily.precipitation_probability_max[i]}%</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            );
-          })}
+          {data.cities.map((c) => <CityWeather key={c.id} name={c.name} data={c.data} />)}
         </div>
       )}
       <p className="credit">

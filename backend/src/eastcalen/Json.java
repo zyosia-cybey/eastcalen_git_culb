@@ -1,6 +1,8 @@
 package eastcalen;
 
-/** 最小限のJSON文字列エスケープ。 */
+import java.util.Map;
+
+/** 最小限のJSON生成（外部ライブラリなし）。 */
 public final class Json {
 
     private Json() {
@@ -29,5 +31,17 @@ public final class Json {
             }
         }
         return sb.append('"').toString();
+    }
+
+    /** キーを toString() した文字列→文字列の JSON オブジェクトを作る（順序は Map の順）。 */
+    public static String object(Map<?, String> map) {
+        StringBuilder sb = new StringBuilder("{");
+        map.forEach((k, v) -> {
+            if (sb.length() > 1) {
+                sb.append(',');
+            }
+            sb.append(str(k.toString())).append(':').append(str(v));
+        });
+        return sb.append('}').toString();
     }
 }
