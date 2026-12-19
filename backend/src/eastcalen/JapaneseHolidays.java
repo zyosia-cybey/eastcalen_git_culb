@@ -28,6 +28,7 @@ public final class JapaneseHolidays {
         put(h, year, 5, 5, "こどもの日");
 
         // 2020・2021年は東京オリンピック・パラリンピックに伴う特例
+        //海の日の表記をかえてほしい
         if (year == 2020) {
             put(h, year, 7, 23, "海の日");
             put(h, year, 7, 24, "スポーツの日");
