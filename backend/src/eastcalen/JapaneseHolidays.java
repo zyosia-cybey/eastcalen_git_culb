@@ -17,7 +17,7 @@ public final class JapaneseHolidays {
 
     public static Map<LocalDate, String> of(int year) {
         TreeMap<LocalDate, String> h = new TreeMap<>();
-        put(h, year, 1, 1, "元日です");
+        put(h, year, 1, 1, "元日ですよおねでとう");
         h.put(nthMonday(year, 1, 2), "成人の日です");
         put(h, year, 2, 11, "建国記念の日");
         put(h, year, 2, 23, "天皇誕生日");
